@@ -1,5 +1,11 @@
 # Historique des versions
 
+## v4.2.0 — 2026-12-04
+
+- Réglages du premier tour repliés au chargement, avec un aperçu des trois premiers.
+- Curseurs des reports ouverts juste sous le premier tour et accessibles en un clic depuis le haut de page.
+- Scénario par défaut Ifop-Fiducial (27–30 novembre), variantes OpinionWay et Cluster17, classement décroissant et ajout des personnalités mesurées.
+
 ## v4.1.0 — 2026-12-04
 
 - Diagramme interactif des reports, placé sous la barre du second tour.
