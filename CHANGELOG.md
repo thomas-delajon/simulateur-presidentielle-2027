@@ -1,5 +1,10 @@
 # Historique des versions
 
+## v4.3.0 — 2026-12-04
+
+- Portraits des finalistes dans la bande fixe, avec les scores mis à jour en direct.
+- Mini-diagramme des reports des électorats éliminés, cliquable pour retrouver le graphique complet sans perdre le scénario.
+
 ## v4.2.0 — 2026-12-04
 
 - Réglages du premier tour repliés au chargement, avec un aperçu des trois premiers.
