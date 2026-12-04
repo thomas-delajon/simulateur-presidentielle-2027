@@ -99,6 +99,10 @@
 .jump-reports{display:inline-flex;align-items:center;padding:10px 12px;border-radius:10px;text-decoration:none;font-weight:700;color:white;background:#345dba}
 .jump-reports:hover{background:#436fce}
 @media(max-width:680px){.round-one{padding:0}.round-one>summary{padding:14px 15px}.round-one-body{padding:0 15px 15px}.round-one>summary h2{font-size:17px}.round-toggle{font-size:12px}}
+/* On mobile, use the page gutter once. The result cards and chart keep their own surfaces. */
+@media(max-width:680px){
+ #result-section{padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+}
 </style></head><body><main><div class="eyebrow">LABORATOIRE CITOYEN · SCÉNARIOS INTERACTIFS</div><h1>Présidentielle 2027</h1><p class="lead">Modifie les intentions de vote au <b>premier tour</b>, ajoute des candidatures, puis teste les <b>reports au second tour</b>. Les résultats sont des simulations arithmétiques, jamais des prévisions.</p><div class="controls"><a class="jump-reports" href="#reports-section">Régler les reports ↓</a><button class="primary" id="share">🔗 Copier le lien de ce scénario</button><button id="reset">↺ Revenir aux données initiales</button></div><div class="sticky-result" id="sticky-result" role="region" aria-label="Résultat simulé du second tour" aria-hidden="true" inert>
  <div class="sticky-result-inner">
   <div class="sticky-finalist a"><span class="sticky-portrait" id="sticky-portrait-a" aria-hidden="true"></span><div><strong id="sticky-name-a">—</strong><b id="sticky-score-a">—</b></div></div>

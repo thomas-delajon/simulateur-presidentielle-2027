@@ -1,5 +1,9 @@
 # Historique des versions
 
+## v4.3.1 — 2026-12-04
+
+- Suppression du cadre extérieur des résultats sur mobile : les cartes et le graphique s’alignent sur la marge de page. La disposition sur ordinateur ne change pas.
+
 ## v4.3.0 — 2026-12-04
 
 - Portraits des finalistes dans la bande fixe, avec les scores mis à jour en direct.
