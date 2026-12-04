@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Validate the simulator's versioned JSON data without changing it."""
 import json
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,6 +24,8 @@ def validate():
     config_ids = [config["id"] for config in configurations]
     assert len(config_ids) == len(set(config_ids)), "Configurations dupliquées"
     assert polls["defaultConfiguration"] in config_ids, "Configuration par défaut absente"
+    by_config = {config["id"]: config for config in configurations}
+    aggregate_references = set()
     for config in configurations:
         candidate_ids = config["candidateIds"]
         values = config["values"]
@@ -30,6 +33,14 @@ def validate():
         assert set(candidate_ids) <= set(ids), f"Candidat inconnu dans {config['id']}"
         assert set(values) == set(candidate_ids), f"Les scores doivent couvrir uniquement la configuration {config['id']}"
         assert all(isinstance(v, (int, float)) and 0 <= v <= 100 for v in values.values()), f"Score invalide dans {config['id']}"
+        reference_id = config.get("automaticFor")
+        if reference_id:
+            ref = by_config.get(reference_id)
+            assert ref and not ref.get("automaticFor"), f"Référence de moyenne invalide : {reference_id}"
+            assert reference_id not in aggregate_references, f"Moyennes dupliquées pour {reference_id}"
+            aggregate_references.add(reference_id)
+            assert set(candidate_ids) == set(ref["candidateIds"]), f"Liste de candidats modifiée pour {reference_id}"
+            assert date.fromisoformat(config["fieldEnd"]) > date.fromisoformat(ref["fieldEnd"]), f"Moyenne trop ancienne pour {reference_id}"
     defaults = scenarios["defaults"]
     assert all(candidate_id in ids for candidate_id in defaults["candidateIds"]), "Candidat de référence inconnu"
     assert len(scenarios["extraCandidates"]) == len({name.casefold() for name in scenarios["extraCandidates"]}), "Personnalités proposées en double"

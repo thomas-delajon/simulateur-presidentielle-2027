@@ -22,11 +22,11 @@ La commande construit le site dans `dist/`, génère `robots.txt` et `sitemap.xm
 - `scripts/update_polls.py` récupère le flux public Mieux Voter et ne retient que les enquêtes du premier tour dont la liste est exactement identique à la configuration locale. Il calcule une moyenne pondérée par fraîcheur et taille d’échantillon. Si aucune correspondance n’existe, l’instantané local n’est pas remplacé.
 - `scripts/validate_data.py` contrôle les identifiants, statuts, configurations, scores et reports de voix.
 
-Les scénarios de partage restent dans le fragment `#s=` de l’URL. Les anciennes URL V3, sans `configurationId`, continuent de charger la configuration de référence.
+Les liens de partage encodent un scénario autonome et versionné dans le fragment `#v1=` : ordre des candidats, scores et reports, sans serveur. Les mises à jour du sondage par défaut ne modifient pas un scénario déjà partagé. L’ancien format `#s=` reste lisible.
 
 ## Mise à jour et déploiement
 
-`.github/workflows/update-polls.yml` actualise les sondages chaque jour à 06:17 UTC et valide les données avant commit. Chaque commit sur `main` déclenche ensuite un déploiement automatique lorsque le dépôt GitHub est relié directement au projet Netlify.
+`.github/workflows/update-polls.yml` vérifie chaque jour les nouvelles enquêtes (06:17 UTC, heure de planification GitHub, exécution parfois différée) et valide les données avant tout commit. Sans enquête compatible plus récente, le site garde ses chiffres. Chaque commit sur `main` déclenche ensuite un déploiement automatique lorsque le dépôt GitHub est relié directement au projet Netlify.
 
 `netlify.toml` valide les données, construit le site dans `dist/`, ajoute les en-têtes de sécurité et fixe un cache court pour les données. Aucun jeton Netlify ne doit être enregistré dans GitHub.
 
