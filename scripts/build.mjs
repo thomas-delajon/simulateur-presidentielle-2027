@@ -19,6 +19,7 @@ for (const file of ["app.js", "favicon.svg", "site.webmanifest"]) {
 }
 
 await cp(resolve(projectRoot, "data"), resolve(outputDirectory, "data"), { recursive: true });
+await cp(resolve(projectRoot, "portraits"), resolve(outputDirectory, "portraits"), { recursive: true });
 
 const sourceHtml = await readFile(resolve(projectRoot, "index.html"), "utf8");
 await writeFile(
