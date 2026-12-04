@@ -238,5 +238,25 @@
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
     "source": "https://commons.wikimedia.org/wiki/File:Jordan_Bardella_December_2022_(cropped).jpg",
     "title": "Jordan Bardella December 2022 (cropped).jpg"
+  },
+  "x24": {
+    "name": "Teddy Riner",
+    "file": "x24.webp",
+    "author": "Jmex60",
+    "credit": "Travail personnel",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Teddy_Riner%2C_judoka.jpg",
+    "title": "Teddy Riner, judoka.jpg"
+  },
+  "x25": {
+    "name": "François Asselineau",
+    "file": "x25.webp",
+    "author": "Union Populaire Républicaine",
+    "credit": "Portrait officiel du parti UPR",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Fran%C3%A7ois_ASSELINEAU.jpg",
+    "title": "François ASSELINEAU.jpg"
   }
 }
