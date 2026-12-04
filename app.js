@@ -28,7 +28,84 @@ function render(){ensure();const vals=shares(),total=sum();$('total').textConten
 $('bars').innerHTML=vals.map(c=>`<div class="barline"><div class="barhead"><span>${esc(c.name)}</span><b>${fmt(c.p)} %</b></div><div class="track"><div class="fill" style="width:${c.p}%"></div></div></div>`).join('');$('finalistNameA').textContent=vals[0]?.name||'—';$('finalistNameB').textContent=vals[1]?.name||'—';$('finalistPctA').textContent=fmt(vals[0]?.p||0)+' % au premier tour';$('finalistPctB').textContent=fmt(vals[1]?.p||0)+' % au premier tour';$('duelNote').textContent='Sélection automatique des deux premiers après normalisation.';
 renderTransfers(vals);renderResult(vals)}
 function renderTransfers(vals){$('transfers').innerHTML=vals.filter(c=>c.id!==state.a&&c.id!==state.b).map(c=>{let [x,y]=state.transfers[c.id],a=state.candidates.find(z=>z.id===state.a)?.name,b=state.candidates.find(z=>z.id===state.b)?.name;return `<div class="transfer"><h3 class="transfer-identity">${portrait(c)}<span>${esc(c.name)} · ${fmt(c.p)} % au premier tour</span></h3><div class="transfer-grid"><div><label>Vers ${esc(a)} <strong data-rate="${c.id}:0">${x} %</strong></label><input type="range" min="0" max="100" step="5" value="${x}" data-transfer="${c.id}" data-side="0" aria-label="Report ${esc(c.name)} vers ${esc(a)}"></div><div><label>Vers ${esc(b)} <strong data-rate="${c.id}:1">${y} %</strong></label><input type="range" min="0" max="100" step="5" value="${y}" data-transfer="${c.id}" data-side="1" aria-label="Report ${esc(c.name)} vers ${esc(b)}"></div></div><div class="muted">Blanc / nul / abstention : <strong data-remainder="${c.id}">${100-x-y} %</strong></div></div>`}).join('')}
-function renderResult(vals){let ca=vals.find(c=>c.id===state.a),cb=vals.find(c=>c.id===state.b);if(!ca||!cb)return;let va=ca.p,vb=cb.p;for(let c of vals){if(c.id===state.a||c.id===state.b)continue;let t=state.transfers[c.id]||[0,0];va+=c.p*t[0]/100;vb+=c.p*t[1]/100}let e=va+vb,pa=e?100*va/e:0,pb=e?100*vb/e:0;$('nameA').textContent=ca.name;$('nameB').textContent=cb.name;setPortrait('portraitA',ca);setPortrait('portraitB',cb);$('scoreA').textContent=fmt(pa)+' %';$('scoreB').textContent=fmt(pb)+' %';$('votesA').textContent=fmt(va)+' voix pour 100 au premier tour';$('votesB').textContent=fmt(vb)+' voix pour 100 au premier tour';$('dualA').style.width=pa+'%';$('dualB').style.width=pb+'%';$('expressed').textContent=fmt(e)+' / 100';$('lost').textContent=fmt(100-e)+' / 100';$('gap').textContent=fmt(Math.abs(pa-pb))+' pts';$('sticky-name-a').textContent=ca.name;$('sticky-name-b').textContent=cb.name;$('sticky-score-a').textContent=fmt(pa)+' %';$('sticky-score-b').textContent=fmt(pb)+' %';$('sticky-bar-a').style.width=pa+'%';$('sticky-bar-b').style.width=pb+'%';$('sticky-bar-a').setAttribute('aria-label',`${ca.name} ${fmt(pa)} %`);$('sticky-bar-b').setAttribute('aria-label',`${cb.name} ${fmt(pb)} %`);syncStickyResult()}
+const flowColors=['var(--finalist-a)','var(--finalist-b)','#8295b4'];
+let flowView=null, flowWidth=0;
+function flowName(name){
+ const parts=name.trim().split(/\s+/);
+ const last=parts.pop()||'';
+ return /^(le|la|de|du|des|van)$/i.test(parts.at(-1)||'')?parts.at(-1)+' '+last:last;
+}
+function drawVoteFlow(){
+ const chart=$('flow-chart');
+ if(!flowView||!chart)return;
+ const {rows,names,totals}=flowView;
+ const w=Math.max(200,Math.round(chart.clientWidth||300));
+ flowWidth=w;
+ const scale=w<490?2.08:2.55;
+ const short=w<650;
+ const ctx=document.createElement('canvas').getContext('2d');
+ if(ctx)ctx.font=`650 ${short?10:10.5}px system-ui,sans-serif`;
+ const fit=(str,budget)=>{
+   const measure=(value)=>ctx?ctx.measureText(value).width:value.length*6.2;
+   if(measure(str)<=budget)return str;
+   const letters=Array.from(str);
+   while(letters.length&&measure(letters.join('')+'…')>budget)letters.pop();
+   return letters.join('')+'…';
+ };
+ chart.classList.toggle('flow-narrow',short);
+ const left=short?Math.min(70,Math.round(w*.265)):Math.min(153,Math.round(w*.22)), right=w-(short?Math.min(68,Math.round(w*.263)):Math.min(155,Math.round(w*.21)));
+
+ const bw=7, sourceGap=4, targetGap=12, pad=5;
+ const sourceHeight=rows.reduce((s,r)=>s+Math.max(14,r.p*scale),0)+Math.max(0,rows.length-1)*sourceGap;
+ const targetHeight=totals.reduce((s,v)=>s+Math.max(14,v*scale),0)+targetGap*2;
+ const h=Math.ceil(Math.max(sourceHeight,targetHeight)+2*pad);
+ chart.setAttribute('viewBox',`0 0 ${w} ${h}`);
+ if(!rows.length){
+   chart.setAttribute('viewBox',`0 0 ${w} 44`);
+   chart.innerHTML='<title id="flow-title">Reports de voix</title><desc id="flow-description">Aucun score positif au premier tour.</desc><text x="0" y="24">Saisis un score pour afficher les reports.</text>';
+   return;
+ }
+ let sy=(h-sourceHeight)/2, ty=(h-targetHeight)/2;
+ const targets=totals.map(v=>{const height=v*scale,slot=Math.max(14,height),y=ty+(slot-height)/2;ty+=slot+targetGap;return {y,height,next:y}});
+ const paths=[],sources=[],targetNodes=[];
+ const m1=left+bw+(right-left-bw)*.44,m2=right-(right-left-bw)*.44;
+ for(const r of rows){
+   const height=r.p*scale,slot=Math.max(14,height),y=sy+(slot-height)/2;
+   let from=y;
+   for(let j=0;j<3;j++){
+     const v=r.values[j];
+     if(v<=0)continue;
+     const target=targets[j],end=target.next,k=v*scale, x=left+bw;
+     paths.push(`<path class="flow-ribbon" fill="${flowColors[j]}" d="M${x},${from} C${m1},${from} ${m2},${end} ${right},${end} L${right},${end+k} C${m2},${end+k} ${m1},${from+k} ${x},${from+k} Z"><title>${esc(r.name)} → ${esc(names[j])} : ${fmt(v)} voix sur 100 au premier tour</title></path>`);
+     from+=k;target.next+=k;
+   }
+   const label=fit(short?flowName(r.name):r.name,left-6);
+   sources.push(`<rect class="flow-source-node" x="${left}" y="${y}" width="${bw}" height="${height}" rx="1"/><text x="${left-5}" y="${sy+slot/2}" text-anchor="end" dominant-baseline="central"><title>${esc(r.name)}</title>${esc(label)}</text>`);
+   sy+=slot+sourceGap;
+ }
+ targets.forEach((t,j)=>{
+   const label=j===2?'Non exprimés':(short?flowName(names[j]):names[j]);
+   const tx=right+bw+4, mid=t.y+t.height/2;
+   const content=short&&j===2?`<tspan x="${tx}" y="${mid-6}">Non</tspan><tspan x="${tx}" y="${mid+6}">exprimés</tspan>`:esc(fit(label,w-right-bw-5));
+   targetNodes.push(`<rect x="${right}" y="${t.y}" width="${bw}" height="${t.height}" rx="1" fill="${flowColors[j]}"/><text x="${tx}" y="${mid}" dominant-baseline="central"><title>${esc(names[j])}</title>${content}</text>`);
+ });
+ chart.innerHTML=`<title id="flow-title">Graphique des reports de voix</title><desc id="flow-description">Les bandes relient chaque électorat du premier tour à sa destination au second tour. Les chiffres détaillés sont disponibles sous le graphique.</desc>${paths.join('')}${sources.join('')}${targetNodes.join('')}`;
+}
+function updateVoteFlow(vals,a,b){
+ const names=[a.name,b.name,'Blanc, nul ou abstention'];
+ const rows=vals.filter(c=>c.p>0).map(c=>{
+   const t=state.transfers[c.id]||[0,0];
+   const rates=c.id===a.id?[100,0,0]:c.id===b.id?[0,100,0]:[t[0],t[1],Math.max(0,100-t[0]-t[1])];
+   return {name:c.name,p:c.p,values:rates.map(v=>c.p*v/100)};
+ });
+ const totals=[0,0,0].map((_,i)=>rows.reduce((n,r)=>n+r.values[i],0));
+ flowView={rows,names,totals};
+ drawVoteFlow();
+ $('flow-legend').innerHTML=rows.length?names.map((n,i)=>`<li><i aria-hidden="true" style="background:${flowColors[i]}"></i>${esc(n)} : <strong>${fmt(totals[i])}</strong></li>`).join(''):'';
+ $('flow-table').innerHTML=`<caption>Voix sur 100 au premier tour</caption><thead><tr><th scope="col">Électorat</th>${names.map(n=>`<th scope="col">${esc(n)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><th scope="row">${esc(r.name)}</th>${r.values.map(v=>`<td>${fmt(v)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+}
+if(typeof ResizeObserver==='function')new ResizeObserver(()=>{const w=$('flow-chart').clientWidth;if(w&&w!==flowWidth)drawVoteFlow()}).observe($('flow-chart'));
+function renderResult(vals){let ca=vals.find(c=>c.id===state.a),cb=vals.find(c=>c.id===state.b);if(!ca||!cb)return;let va=ca.p,vb=cb.p;for(let c of vals){if(c.id===state.a||c.id===state.b)continue;let t=state.transfers[c.id]||[0,0];va+=c.p*t[0]/100;vb+=c.p*t[1]/100}let e=va+vb,pa=e?100*va/e:0,pb=e?100*vb/e:0;$('nameA').textContent=ca.name;$('nameB').textContent=cb.name;setPortrait('portraitA',ca);setPortrait('portraitB',cb);$('scoreA').textContent=fmt(pa)+' %';$('scoreB').textContent=fmt(pb)+' %';$('votesA').textContent=fmt(va)+' voix pour 100 au premier tour';$('votesB').textContent=fmt(vb)+' voix pour 100 au premier tour';$('dualA').style.width=pa+'%';$('dualB').style.width=pb+'%';$('expressed').textContent=fmt(e)+' / 100';$('lost').textContent=fmt(100-e)+' / 100';$('gap').textContent=fmt(Math.abs(pa-pb))+' pts';$('sticky-name-a').textContent=ca.name;$('sticky-name-b').textContent=cb.name;$('sticky-score-a').textContent=fmt(pa)+' %';$('sticky-score-b').textContent=fmt(pb)+' %';$('sticky-bar-a').style.width=pa+'%';$('sticky-bar-b').style.width=pb+'%';$('sticky-bar-a').setAttribute('aria-label',`${ca.name} ${fmt(pa)} %`);$('sticky-bar-b').setAttribute('aria-label',`${cb.name} ${fmt(pb)} %`);updateVoteFlow(vals,ca,cb);syncStickyResult()}
 function syncStickyResult(){const panel=$('result-section'),sticky=$('sticky-result');if(!panel||!sticky)return;const visible=panel.getBoundingClientRect().bottom<0;sticky.classList.toggle('visible',visible);sticky.setAttribute('aria-hidden',String(!visible))}
 function add(name){if(!name||state.candidates.some(c=>c.name.toLowerCase()===name.toLowerCase()))return;const known=candidateData.candidates.find(c=>c.name.toLowerCase()===name.toLowerCase());state.candidates.push({id:known?.id||'custom'+counter++,name,v:0,status:known?.status||'envisaged'});render()}
 $('candidates').addEventListener('input',e=>{let id=e.target.dataset.id;if(!id)return;let c=state.candidates.find(c=>c.id===id);if(!c)return;c.v=Math.min(100,Math.max(0,Number(e.target.value)||0));let peer=$('candidates').querySelector(`[data-id="${id}"][data-kind="${e.target.dataset.kind==='range'?'number':'range'}"]`);if(peer)peer.value=c.v;updateWithoutCandidates()});
