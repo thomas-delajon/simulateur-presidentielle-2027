@@ -15,8 +15,9 @@ const dateFR=date=>date.split('-').reverse().join('/');
 function updateConfigurationMetadata(config){
   const sourceUrl=config.sourceUrl||pollData.source;
   const field=config.fieldStart?`du ${dateFR(config.fieldStart)} au ${dateFR(config.fieldEnd)}`:`terminé le ${dateFR(config.fieldEnd)}`;
-  document.getElementById('poll-base').textContent=`Publié le ${dateFR(config.sourceDate)} · Terrain ${field}`;
-  if(sourceNote.lastChild?.nodeType===Node.TEXT_NODE)sourceNote.lastChild.textContent=` · Publié le ${dateFR(config.sourceDate)}.`;
+  const dateLabel=config.automaticFor?'Moyenne mise à jour le':'Publié le';
+  document.getElementById('poll-base').textContent=`${dateLabel} ${dateFR(config.sourceDate)} · Terrain ${field}`;
+  if(sourceNote.lastChild?.nodeType===Node.TEXT_NODE)sourceNote.lastChild.textContent=` · ${dateLabel} ${dateFR(config.sourceDate)}.`;
   sourceLink.textContent=config.sourceLabel;sourceLink.href=sourceUrl;
   methodCopy.textContent=`Base active : ${config.sourceLabel}. Terrain ${field}.`+(config.sample?` ${config.sample.toLocaleString('fr-FR')} personnes certaines de voter ayant exprimé un choix.`:` ${config.pollCount} enquêtes, ${config.pollingInstitutes} instituts.`);
   document.getElementById('configurationDescription').textContent=`Configuration testée : ${config.label} (${config.candidateIds.length} noms avec un score publié). ${config.notes||''}`;
@@ -161,7 +162,7 @@ function updateVoteFlow(vals,a,b){
 if(typeof ResizeObserver==='function')new ResizeObserver(()=>{const w=$('flow-chart').clientWidth;if(w&&w!==flowWidth)drawVoteFlow()}).observe($('flow-chart'));
 function renderResult(vals){let ca=vals.find(c=>c.id===state.a),cb=vals.find(c=>c.id===state.b);if(!ca||!cb)return;let va=ca.p,vb=cb.p;for(let c of vals){if(c.id===state.a||c.id===state.b)continue;let t=state.transfers[c.id]||[0,0];va+=c.p*t[0]/100;vb+=c.p*t[1]/100}let e=va+vb,pa=e?100*va/e:0,pb=e?100*vb/e:0;$('nameA').textContent=ca.name;$('nameB').textContent=cb.name;setPortrait('portraitA',ca);setPortrait('portraitB',cb);$('scoreA').textContent=fmt(pa)+' %';$('scoreB').textContent=fmt(pb)+' %';$('votesA').textContent=fmt(va)+' voix pour 100 au premier tour';$('votesB').textContent=fmt(vb)+' voix pour 100 au premier tour';$('dualA').style.width=pa+'%';$('dualB').style.width=pb+'%';$('expressed').textContent=fmt(e)+' / 100';$('lost').textContent=fmt(100-e)+' / 100';$('gap').textContent=fmt(Math.abs(pa-pb))+' pts';renderStickyFinalist('a',ca);renderStickyFinalist('b',cb);$('sticky-score-a').textContent=fmt(pa)+' %';$('sticky-score-b').textContent=fmt(pb)+' %';$('sticky-bar-a').style.width=pa+'%';$('sticky-bar-b').style.width=pb+'%';updateVoteFlow(vals,ca,cb);syncStickyResult()}
 function syncStickyResult(){const panel=$('result-section'),sticky=$('sticky-result');if(!panel||!sticky)return;const visible=panel.getBoundingClientRect().bottom<0;sticky.classList.toggle('visible',visible);sticky.inert=!visible;sticky.setAttribute('aria-hidden',String(!visible))}
-function add(name){if(!name||state.candidates.some(c=>c.name.toLowerCase()===name.toLowerCase()))return;const known=candidateData.candidates.find(c=>c.name.toLowerCase()===name.toLowerCase());state.candidates.push({id:known?.id||'custom'+counter++,name,v:0,status:known?.status||'envisaged'});render()}
+function add(name){if(!name||state.candidates.some(c=>c.name.toLowerCase()===name.toLowerCase()))return;if(state.candidates.length>=50){alert('Un scénario peut contenir jusqu’à 50 candidats.');return}const known=candidateData.candidates.find(c=>c.name.toLowerCase()===name.toLowerCase());while(state.candidates.some(c=>c.id==='custom'+counter))counter++;state.candidates.push({id:known?.id||'custom'+counter++,name,v:0,status:known?.status||'envisaged'});render()}
 $('candidates').addEventListener('input',e=>{let id=e.target.dataset.id;if(!id)return;let c=state.candidates.find(c=>c.id===id);if(!c)return;c.v=Math.min(100,Math.max(0,Number(e.target.value)||0));let peer=$('candidates').querySelector(`[data-id="${id}"][data-kind="${e.target.dataset.kind==='range'?'number':'range'}"]`);if(peer)peer.value=c.v;updateWithoutCandidates()});
 function updateWithoutCandidates(){ensure();const vals=shares();renderRoundLeaders(vals);$('finalistNameA').textContent=vals[0]?.name||'—';$('finalistNameB').textContent=vals[1]?.name||'—';$('finalistPctA').textContent=fmt(vals[0]?.p||0)+' % au premier tour';$('finalistPctB').textContent=fmt(vals[1]?.p||0)+' % au premier tour';$('total').textContent=fmt(sum())+' %';$('status').textContent=Math.abs(sum()-100)<.11?'≈ 100 %':'Recalibré';$('bars').innerHTML=vals.map(c=>`<div class="barline"><div class="barhead"><span>${esc(c.name)}</span><b>${fmt(c.p)} %</b></div><div class="track"><div class="fill" style="width:${c.p}%"></div></div></div>`).join('');renderTransfers(vals);renderResult(vals)}
 $('candidates').addEventListener('click',e=>{let id=e.target.dataset.remove;if(!id||state.candidates.length<=2)return;state.candidates=state.candidates.filter(c=>c.id!==id);delete state.transfers[id];let vals=shares();if(!state.candidates.some(c=>c.id===state.a)||!state.candidates.some(c=>c.id===state.b)) {state.a=vals[0].id;state.b=vals[1].id}render()});
@@ -195,7 +196,82 @@ function renderPresets(){const el=$('preset'),prior=el.value;
   if(names.includes(prior))el.value=prior;
 }$('addPreset').onclick=()=>add($('preset').value);$('addCustom').onclick=()=>{add($('custom').value.trim());$('custom').value=''};
 $('custom').addEventListener('keydown',e=>{if(e.key==='Enter')$('addCustom').click()});$('reset').onclick=()=>{state=structuredClone(defaults);counter=10;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}render()};
-$('share').onclick=async()=>{let url=location.href.split('#')[0]+'#s='+encodeURIComponent(JSON.stringify(state));try{await navigator.clipboard.writeText(url);$('share').textContent='✓ Lien copié';setTimeout(()=>{$('share').textContent='🔗 Copier le lien de ce scénario'},1800)}catch(e){prompt('Copie ce lien :',url)}};
-try{if(location.hash.startsWith('#s=')){let s=JSON.parse(decodeURIComponent(location.hash.slice(3)));if(Array.isArray(s.candidates)&&s.candidates.length>=2&&s.candidates.length<=50&&s.candidates.every(c=>typeof c.id==='string'&&typeof c.name==='string'&&Number.isFinite(+c.v))){const sharedConfig=pollData.configurations.find(c=>c.id===s.configurationId);if(sharedConfig){activeConfig=sharedConfig;defaults=defaultsFor(activeConfig);updateConfigurationMetadata(activeConfig);if(configSelector)configSelector.value=activeConfig.id}state={configurationId:sharedConfig?.id||activeConfig.id,candidates:s.candidates.map(c=>({id:c.id.slice(0,30),name:c.name.slice(0,60),v:Math.min(100,Math.max(0,+c.v)),status:c.status||candidateById[c.id]?.status||'envisaged'})),a:s.a,b:s.b,transfers:s.transfers&&typeof s.transfers==='object'?s.transfers:{}};for(let c of state.candidates){let t=state.transfers[c.id];if(!Array.isArray(t)||t.length!==2||!t.every(x=>Number.isFinite(x)&&x>=0&&x<=100)||t[0]+t[1]>100)delete state.transfers[c.id]};counter=100}}}catch(e){console.warn('Lien invalide, valeurs initiales utilisées')};render();
+// v1 wire format: config ID then ordered candidates with scores and both transfer rates.
+const shareStatuses=['envisaged','official','declared','withdrawn','ineligible'];
+const shareId=/^[A-Za-z0-9][A-Za-z0-9_-]{0,29}$/;
+function encodeShare(s){
+ const out=[], encoder=new TextEncoder(), float=new DataView(new ArrayBuffer(8));
+ const str=value=>{let b=encoder.encode(value);if(b.length>255)throw Error('Texte trop long');out.push(b.length,...b)};
+ const f64=value=>{float.setFloat64(0,value);for(let i=0;i<8;i++)out.push(float.getUint8(i))};
+ const rate=value=>{if(Number.isInteger(value))out.push(value);else {out.push(255);f64(value)}};
+ str(s.configurationId||'');out.push(s.candidates.length);
+ for(const c of s.candidates){
+  const n=Number(c.id.slice(1)), short=Number.isInteger(n)&&n>=0&&n<=253&&c.id===(n<10?'c':'x')+n;
+  if(short)out.push(n);else{out.push(255);str(c.id)}
+  const literal=candidateById[c.id]?.name!==c.name;
+  const q=Math.round(c.v*10), score=q/10===c.v?q:1023;
+  const bits=score|(Math.max(0,shareStatuses.indexOf(c.status))<<10)|(literal?8192:0);
+  out.push(bits>>8,bits&255);if(score===1023)f64(c.v);
+  if(literal)str(c.name);
+  for(const v of (s.transfers[c.id]||defaultTransfer(c.id)))rate(v);
+ }
+ return '#v1='+btoa(String.fromCharCode(...out)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function decodeShare(hash){
+ if(hash.startsWith('#s=')&&hash.length<=128000)return JSON.parse(decodeURIComponent(hash.slice(3)));
+ if(!hash.startsWith('#v1='))return null;
+ const encoded=hash.slice(4);
+ if(!/^[A-Za-z0-9_-]{1,16384}$/.test(encoded))throw Error('Lien trop long ou invalide');
+ const bytes=Uint8Array.from(atob(encoded.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+ const decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
+ const view=new DataView(bytes.buffer);let i=0;
+ const take=n=>{if(i+n>bytes.length)throw Error('Lien tronqué');const start=i;i+=n;return start};
+ const u8=()=>bytes[take(1)];
+ const str=()=>{const n=u8(),start=take(n);return decoder.decode(bytes.subarray(start,start+n))};
+ const f64=()=>view.getFloat64(take(8));
+ const rate=()=>{const v=u8();return v===255?f64():v};
+ const configurationId=str(),count=u8(),candidates=[],transfers=Object.create(null);
+ if(count<2||count>50)throw Error('Nombre de candidats invalide');
+ for(let j=0;j<count;j++){
+  const code=u8(),id=code===255?str():(code<10?'c':'x')+code;
+  const bits=view.getUint16(take(2)),score=bits&1023,status=shareStatuses[(bits>>10)&7];
+  if(code===254||!status||(bits>>14)!==0||(score>1000&&score!==1023))throw Error('Candidat invalide');
+  const v=score===1023?f64():score/10;
+  const name=bits&8192?str():candidateById[id]?.name;
+  candidates.push({id,name,v,status});
+  transfers[id]=[rate(),rate()];
+ }
+ if(i!==bytes.length)throw Error('Lien invalide');
+ return {configurationId,candidates,transfers};
+}
+function loadSharedScenario(hash){
+ const shared=decodeShare(hash);
+ if(!shared)return;
+ if(!Array.isArray(shared.candidates)||shared.candidates.length<2||shared.candidates.length>50)throw Error('Nombre de candidats invalide');
+ const ids=new Set(),transfers=Object.create(null);
+ const candidates=shared.candidates.map(c=>{
+  if(!c||typeof c.id!=='string'||!shareId.test(c.id)||Object.hasOwn(Object.prototype,c.id)||ids.has(c.id)
+    ||typeof c.name!=='string'||!c.name.trim()||!['string','number'].includes(typeof c.v)||!Number.isFinite(+c.v))throw Error('Candidat invalide');
+  ids.add(c.id);
+  const t=shared.transfers&&Object.hasOwn(shared.transfers,c.id)?shared.transfers[c.id]:null;
+  if(Array.isArray(t)&&t.length===2&&t.every(x=>Number.isFinite(x)&&x>=0&&x<=100)&&t[0]+t[1]<=100)transfers[c.id]=t;
+  return {id:c.id,name:c.name.slice(0,60),v:Math.min(100,Math.max(0,+c.v)),status:shareStatuses.includes(c.status)?c.status:candidateById[c.id]?.status||'envisaged'};
+ });
+ const config=pollData.configurations.find(c=>c.id===shared.configurationId);
+ if(config){
+  activeConfig=config;defaults=defaultsFor(config);updateConfigurationMetadata(config);
+  if(configSelector)configSelector.value=config.id;
+ }
+ state={configurationId:config?.id||activeConfig.id,candidates,transfers};
+ counter=100;
+}
+$('share').onclick=async()=>{
+ const base=location.href.split('#')[0];
+ let url;
+ try{url=base+encodeShare(state)}catch(e){url=base+'#s='+encodeURIComponent(JSON.stringify(state))}
+ try{await navigator.clipboard.writeText(url);$('share').textContent='✓ Lien copié';setTimeout(()=>{$('share').textContent='🔗 Copier le lien de ce scénario'},1800)}catch(e){prompt('Copie ce lien :',url)}
+};
+try{loadSharedScenario(location.hash)}catch(e){console.warn('Lien invalide, valeurs initiales utilisées')}
+render();
 })().catch(error=>{console.error(error);const message=document.createElement('p');message.className='notice warning';message.textContent='Impossible de charger les fichiers de données. Ouvre le simulateur avec un serveur web local ou sur Netlify.';document.querySelector('main')?.prepend(message)});
 

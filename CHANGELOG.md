@@ -1,5 +1,10 @@
 # Historique des versions
 
+## v4.4.0 — 2026-12-04
+
+- Chaque sondage de référence garde ses chiffres, ses dates et sa notice. Une moyenne séparée n’est mise à jour qu’avec un terrain plus récent portant sur la même liste de candidatures.
+- Liens de partage compacts avec les scores et les réglages, sans stockage sur un serveur.
+
 ## v4.3.1 — 2026-12-04
 
 - Suppression du cadre extérieur des résultats sur mobile : les cartes et le graphique s’alignent sur la marge de page. La disposition sur ordinateur ne change pas.
