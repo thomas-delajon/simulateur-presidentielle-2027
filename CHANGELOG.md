@@ -1,5 +1,9 @@
 # Historique des versions
 
+## v4.5.0 — 2026-12-05
+
+- Un appui sur le nom d’un candidat éliminé dans le graphique ouvre ses curseurs sous les flux. Graphique, résultats et réglages restent synchronisés.
+
 ## v4.4.0 — 2026-12-04
 
 - Chaque sondage de référence garde ses chiffres, ses dates et sa notice. Une moyenne séparée n’est mise à jour qu’avec un terrain plus récent portant sur la même liste de candidatures.
