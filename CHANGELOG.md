@@ -1,5 +1,9 @@
 # Historique des versions
 
+## v4.5.1 — 2026-12-05
+
+- La bande fixe relaie les scores dès que la barre du second tour sort de l’écran, y compris pendant la lecture du graphique.
+
 ## v4.5.0 — 2026-12-05
 
 - Un appui sur le nom d’un candidat éliminé dans le graphique ouvre ses curseurs sous les flux. Graphique, résultats et réglages restent synchronisés.
