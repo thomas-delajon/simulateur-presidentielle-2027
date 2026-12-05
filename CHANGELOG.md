@@ -1,5 +1,11 @@
 # Historique des versions
 
+## v4.5.2 — 2026-12-05
+
+- Le bloc replié du premier tour précède directement les résultats du second tour.
+- Les trois actions de l’en-tête tiennent sur une ligne à partir de 320 px avec des cibles tactiles de 44 px.
+- Le raccourci Reports mène au graphique ; tous les curseurs restent disponibles sous le graphique dans un bloc replié.
+
 ## v4.5.1 — 2026-12-05
 
 - La bande fixe relaie les scores dès que la barre du second tour sort de l’écran, y compris pendant la lecture du graphique.

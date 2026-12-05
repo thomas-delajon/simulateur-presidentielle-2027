@@ -251,25 +251,21 @@ $('transfers').addEventListener('input',updateTransfer);
 $('flow-editor').addEventListener('input',updateTransfer);
 let configSelector;
 if(pollData.configurations.length>1){configSelector=document.createElement('select');configSelector.id='pollConfiguration';configSelector.setAttribute('aria-label','Configuration de candidatures des sondages');configSelector.className='poll-config-selector';pollData.configurations.forEach(config=>{const option=document.createElement('option');option.value=config.id;option.textContent=`${config.label} · ${config.sourceDate}`;configSelector.appendChild(option)});configSelector.value=activeConfig.id;document.querySelector('.top').appendChild(configSelector);configSelector.addEventListener('change',()=>{activeConfig=pollData.configurations.find(c=>c.id===configSelector.value);defaults=defaultsFor(activeConfig);state=structuredClone(defaults);flowEditorId=null;updateConfigurationMetadata(activeConfig);render()})}
-document.querySelector('.jump-reports').addEventListener('click',e=>{
-  if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
-  e.preventDefault();
-  $('reports-section').scrollIntoView();
-  $('reports-heading').focus({preventScroll:true});
-});
 window.addEventListener('scroll',syncStickyResult,{passive:true});window.addEventListener('resize',()=>{
  const a=state.candidates.find(c=>c.id===state.a),b=state.candidates.find(c=>c.id===state.b);
  if(a&&b){renderStickyFinalist('a',a);renderStickyFinalist('b',b)}
  syncStickyClearance();
 });
-$('sticky-flow-toggle').addEventListener('click',e=>{
+function jumpToFlow(e){
  if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
  e.preventDefault();
  const heading=$('flow-heading');
  heading.scrollIntoView({block:'start'});
  heading.focus({preventScroll:true});
  syncStickyResult();
-});
+}
+document.querySelector('.jump-reports').addEventListener('click',jumpToFlow);
+$('sticky-flow-toggle').addEventListener('click',jumpToFlow);
 function renderPresets(){const el=$('preset'),prior=el.value;
   el.replaceChildren(new Option('Ajouter une personnalité envisagée…',''));
   const added=new Set(state.candidates.map(c=>c.id));
@@ -351,7 +347,7 @@ $('share').onclick=async()=>{
  const base=location.href.split('#')[0];
  let url;
  try{url=base+encodeShare(state)}catch(e){url=base+'#s='+encodeURIComponent(JSON.stringify(state))}
- try{await navigator.clipboard.writeText(url);$('share').textContent='✓ Lien copié';setTimeout(()=>{$('share').textContent='🔗 Copier le lien de ce scénario'},1800)}catch(e){prompt('Copie ce lien :',url)}
+ try{await navigator.clipboard.writeText(url);$('share').textContent='✓ Lien copié';setTimeout(()=>{$('share').textContent='Copier le lien'},1800)}catch(e){prompt('Copie ce lien :',url)}
 };
 try{loadSharedScenario(location.hash)}catch(e){console.warn('Lien invalide, valeurs initiales utilisées')}
 render();
