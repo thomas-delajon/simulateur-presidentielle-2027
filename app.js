@@ -351,7 +351,7 @@ $('share').onclick=async()=>{
  const base=location.href.split('#')[0];
  let url;
  try{url=base+encodeShare(state)}catch(e){url=base+'#s='+encodeURIComponent(JSON.stringify(state))}
- try{await navigator.clipboard.writeText(url);$('share').textContent='✓ Lien copié';setTimeout(()=>{$('share').textContent='🔗 Copier le lien de ce scénario'},1800)}catch(e){prompt('Copie ce lien :',url)}
+ try{await navigator.clipboard.writeText(url);$('share').textContent='✓ Lien copié';setTimeout(()=>{$('share').textContent='Copier le lien'},1800)}catch(e){prompt('Copie ce lien :',url)}
 };
 try{loadSharedScenario(location.hash)}catch(e){console.warn('Lien invalide, valeurs initiales utilisées')}
 render();
