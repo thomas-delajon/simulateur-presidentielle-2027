@@ -210,7 +210,20 @@ function updateVoteFlow(vals,a,b){
 }
 if(typeof ResizeObserver==='function')new ResizeObserver(()=>{const w=$('flow-chart').clientWidth;if(w&&w!==flowWidth)drawVoteFlow()}).observe($('flow-chart'));
 function renderResult(vals){let ca=vals.find(c=>c.id===state.a),cb=vals.find(c=>c.id===state.b);if(!ca||!cb)return;let va=ca.p,vb=cb.p;for(let c of vals){if(c.id===state.a||c.id===state.b)continue;let t=state.transfers[c.id]||[0,0];va+=c.p*t[0]/100;vb+=c.p*t[1]/100}let e=va+vb,pa=e?100*va/e:0,pb=e?100*vb/e:0;$('nameA').textContent=ca.name;$('nameB').textContent=cb.name;setPortrait('portraitA',ca);setPortrait('portraitB',cb);$('scoreA').textContent=fmt(pa)+' %';$('scoreB').textContent=fmt(pb)+' %';$('votesA').textContent=fmt(va)+' voix pour 100 au premier tour';$('votesB').textContent=fmt(vb)+' voix pour 100 au premier tour';$('dualA').style.width=pa+'%';$('dualB').style.width=pb+'%';$('expressed').textContent=fmt(e)+' / 100';$('lost').textContent=fmt(100-e)+' / 100';$('gap').textContent=fmt(Math.abs(pa-pb))+' pts';renderStickyFinalist('a',ca);renderStickyFinalist('b',cb);$('sticky-score-a').textContent=fmt(pa)+' %';$('sticky-score-b').textContent=fmt(pb)+' %';$('sticky-bar-a').style.width=pa+'%';$('sticky-bar-b').style.width=pb+'%';updateVoteFlow(vals,ca,cb);syncStickyResult()}
-function syncStickyResult(){const panel=$('result-section'),sticky=$('sticky-result');if(!panel||!sticky)return;const visible=panel.getBoundingClientRect().bottom<0;sticky.classList.toggle('visible',visible);sticky.inert=!visible;sticky.setAttribute('aria-hidden',String(!visible))}
+function syncStickyResult(){
+ const scores=$('main-result-bar'),sticky=$('sticky-result');
+ const visible=scores.getBoundingClientRect().bottom<=0;
+ if(sticky.classList.contains('visible')===visible)return;
+ sticky.classList.toggle('visible',visible);
+ sticky.inert=!visible;
+ sticky.setAttribute('aria-hidden',String(!visible));
+}
+function syncStickyClearance(){
+ document.documentElement.style.setProperty('--sticky-clearance',`${Math.ceil($('sticky-result').getBoundingClientRect().height)+12}px`);
+ syncStickyResult();
+}
+syncStickyClearance();
+if(typeof ResizeObserver==='function')new ResizeObserver(syncStickyClearance).observe($('sticky-result'));
 function add(name){if(!name||state.candidates.some(c=>c.name.toLowerCase()===name.toLowerCase()))return;if(state.candidates.length>=50){alert('Un scénario peut contenir jusqu’à 50 candidats.');return}const known=candidateData.candidates.find(c=>c.name.toLowerCase()===name.toLowerCase());while(state.candidates.some(c=>c.id==='custom'+counter))counter++;state.candidates.push({id:known?.id||'custom'+counter++,name,v:0,status:known?.status||'envisaged'});render()}
 $('candidates').addEventListener('input',e=>{let id=e.target.dataset.id;if(!id)return;let c=state.candidates.find(c=>c.id===id);if(!c)return;c.v=Math.min(100,Math.max(0,Number(e.target.value)||0));let peer=$('candidates').querySelector(`[data-id="${id}"][data-kind="${e.target.dataset.kind==='range'?'number':'range'}"]`);if(peer)peer.value=c.v;updateWithoutCandidates()});
 function updateWithoutCandidates(){ensure();const vals=shares();renderRoundLeaders(vals);$('finalistNameA').textContent=vals[0]?.name||'—';$('finalistNameB').textContent=vals[1]?.name||'—';$('finalistPctA').textContent=fmt(vals[0]?.p||0)+' % au premier tour';$('finalistPctB').textContent=fmt(vals[1]?.p||0)+' % au premier tour';$('total').textContent=fmt(sum())+' %';$('status').textContent=Math.abs(sum()-100)<.11?'≈ 100 %':'Recalibré';$('bars').innerHTML=vals.map(c=>`<div class="barline"><div class="barhead"><span>${esc(c.name)}</span><b>${fmt(c.p)} %</b></div><div class="track"><div class="fill" style="width:${c.p}%"></div></div></div>`).join('');renderTransfers(vals);renderResult(vals)}
@@ -247,7 +260,7 @@ document.querySelector('.jump-reports').addEventListener('click',e=>{
 window.addEventListener('scroll',syncStickyResult,{passive:true});window.addEventListener('resize',()=>{
  const a=state.candidates.find(c=>c.id===state.a),b=state.candidates.find(c=>c.id===state.b);
  if(a&&b){renderStickyFinalist('a',a);renderStickyFinalist('b',b)}
- syncStickyResult();
+ syncStickyClearance();
 });
 $('sticky-flow-toggle').addEventListener('click',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;

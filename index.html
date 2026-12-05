@@ -23,8 +23,8 @@
 .sticky-result-bar span{height:100%;transition:width .18s ease}
 .sticky-result-bar span:first-child{background:var(--finalist-a)}
 .sticky-result-bar span:last-child{background:var(--finalist-b)}
-#flow-heading{scroll-margin-top:16px}
-#reports-section{scroll-margin-top:calc(80px + env(safe-area-inset-top,0px))}
+#flow-heading{scroll-margin-top:var(--sticky-clearance,calc(80px + env(safe-area-inset-top,0px)))}
+#reports-section{scroll-margin-top:var(--sticky-clearance,calc(80px + env(safe-area-inset-top,0px)))}
 @media(max-width:540px){.sticky-result{padding-right:10px;padding-left:10px}.sticky-result-inner{gap:7px}.sticky-finalist{justify-content:flex-start;gap:6px}.sticky-finalist strong{font-size:11px}.sticky-finalist b{font-size:16px}.sticky-portrait,.sticky-portrait .candidate-portrait{width:26px;height:26px}.sticky-flow-toggle{min-width:66px}}
 @media(prefers-reduced-motion:reduce){.sticky-result,.sticky-result-bar span{transition:none}}
 
@@ -111,7 +111,7 @@
 #flow-chart .flow-source-button:focus-visible .flow-source-hit{stroke:#dbe7ff;stroke-width:2}
 #flow-chart .flow-ribbon.is-other{opacity:.22}
 #flow-chart .flow-ribbon.is-selected{opacity:.88}
-.flow-editor{margin:8px 0 12px;padding:8px 12px 10px;background:#1a2e4b;border:1px solid #5a7bb6;border-radius:12px;scroll-margin-block:12px}
+.flow-editor{margin:8px 0 12px;padding:8px 12px 10px;background:#1a2e4b;border:1px solid #5a7bb6;border-radius:12px;scroll-margin-block:var(--sticky-clearance,80px) 12px}
 .flow-editor-header{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .flow-editor-header h4{margin:0;font-size:15px}
 .flow-editor-close{min-width:40px;min-height:40px;padding:2px 6px;font-size:19px}
@@ -127,7 +127,7 @@
   <div class="sticky-finalist b"><span class="sticky-portrait" id="sticky-portrait-b" aria-hidden="true"></span><div><strong id="sticky-name-b">—</strong><b id="sticky-score-b">—</b></div></div>
  </div>
  <div class="sticky-result-bar" aria-hidden="true"><span id="sticky-bar-a"></span><span id="sticky-bar-b"></span></div>
-</div><section class="panel" id="result-section"><h2>Résultat simulé du second tour</h2><div class="split"><div class="report"><span class="portrait-slot" id="portraitA" hidden></span><h3 id="nameA">Finaliste A</h3><div id="scoreA" class="score">—</div><span class="muted result-votes" id="votesA"></span></div><div class="report"><span class="portrait-slot" id="portraitB" hidden></span><h3 id="nameB">Finaliste B</h3><div id="scoreB" class="score">—</div><span class="muted result-votes" id="votesB"></span></div></div><div class="dual"><div id="dualA"></div><div id="dualB"></div></div><figure class="vote-flow" aria-labelledby="flow-heading">
+</div><section class="panel" id="result-section"><h2>Résultat simulé du second tour</h2><div class="split"><div class="report"><span class="portrait-slot" id="portraitA" hidden></span><h3 id="nameA">Finaliste A</h3><div id="scoreA" class="score">—</div><span class="muted result-votes" id="votesA"></span></div><div class="report"><span class="portrait-slot" id="portraitB" hidden></span><h3 id="nameB">Finaliste B</h3><div id="scoreB" class="score">—</div><span class="muted result-votes" id="votesB"></span></div></div><div class="dual" id="main-result-bar"><div id="dualA"></div><div id="dualB"></div></div><figure class="vote-flow" aria-labelledby="flow-heading">
   <figcaption><h3 id="flow-heading" tabindex="-1">D’où viennent les voix du second tour ?</h3><p class="muted">L’épaisseur de chaque bande représente le nombre de voix sur 100 au premier tour.</p></figcaption>
   <div class="flow-columns" aria-hidden="true"><span>1ᵉʳ tour</span><span>2ᵉ tour</span></div>
   <p class="flow-edit-hint" id="flow-edit-hint">Appuie sur un nom à gauche pour régler ses reports. Les deux finalistes conservent leurs voix.</p>
