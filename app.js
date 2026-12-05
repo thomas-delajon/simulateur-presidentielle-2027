@@ -43,7 +43,49 @@ $('round-one').addEventListener('toggle',()=>{
   if($('round-one').open)render();
   syncStickyResult();
 });
-function renderTransfers(vals){$('transfers').innerHTML=vals.filter(c=>c.id!==state.a&&c.id!==state.b).map(c=>{let [x,y]=state.transfers[c.id],a=state.candidates.find(z=>z.id===state.a)?.name,b=state.candidates.find(z=>z.id===state.b)?.name;return `<div class="transfer"><h3 class="transfer-identity">${portrait(c)}<span>${esc(c.name)} · ${fmt(c.p)} % au premier tour</span></h3><div class="transfer-grid"><div><label>Vers ${esc(a)} <strong data-rate="${c.id}:0">${x} %</strong></label><input type="range" min="0" max="100" step="5" value="${x}" data-transfer="${c.id}" data-side="0" aria-label="Report ${esc(c.name)} vers ${esc(a)}"></div><div><label>Vers ${esc(b)} <strong data-rate="${c.id}:1">${y} %</strong></label><input type="range" min="0" max="100" step="5" value="${y}" data-transfer="${c.id}" data-side="1" aria-label="Report ${esc(c.name)} vers ${esc(b)}"></div></div><div class="muted">Blanc / nul / abstention : <strong data-remainder="${c.id}">${100-x-y} %</strong></div></div>`}).join('')}
+let flowEditorId=null;
+function transferInputs(c,a,b,scope){
+ const rates=state.transfers[c.id];
+ return `<div class="transfer-grid">${[a,b].map((name,i)=>`<div><label for="${scope}-${esc(c.id)}-${i}">Vers ${esc(name)} <strong data-rate="${esc(c.id)}:${i}">${rates[i]} %</strong></label><input id="${scope}-${esc(c.id)}-${i}" type="range" min="0" max="100" step="5" value="${rates[i]}" data-transfer="${esc(c.id)}" data-side="${i}" aria-label="Report ${esc(c.name)} vers ${esc(name)}"></div>`).join('')}</div><div class="muted transfer-remainder">Blanc / nul / abstention : <strong data-remainder="${esc(c.id)}">${100-rates[0]-rates[1]} %</strong></div>`;
+}
+function renderTransfers(vals){
+ const a=vals[0],b=vals[1];
+ $('transfers').innerHTML=vals.filter(c=>c.id!==state.a&&c.id!==state.b).map(c=>`<div class="transfer"><h3 class="transfer-identity">${portrait(c)}<span>${esc(c.name)} · ${fmt(c.p)} % au premier tour</span></h3>${transferInputs(c,a.name,b.name,'report')}</div>`).join('');
+ renderFlowEditor(vals);
+}
+function renderFlowEditor(vals){
+ const editor=$('flow-editor'),fields=$('flow-editor-fields');
+ const choice=vals.find(c=>c.id===flowEditorId&&c.id!==state.a&&c.id!==state.b&&c.p>0);
+ if(!choice){
+  flowEditorId=null;editor.hidden=true;fields.replaceChildren();return;
+ }
+ $('flow-editor-heading').textContent='Reports · '+choice.name;
+ fields.innerHTML=transferInputs(choice,vals[0].name,vals[1].name,'quick-report');
+ editor.hidden=false;
+}
+function toggleFlowEditor(id,keyboard=false){
+ const previous=flowEditorId;
+ flowEditorId=flowEditorId===id?null:id;
+ renderFlowEditor(shares());drawVoteFlow();
+ if(flowEditorId){
+  $('flow-editor').scrollIntoView({block:'nearest'});
+  if(keyboard)$('flow-editor-fields').querySelector('input')?.focus({preventScroll:true});
+ }else if(keyboard&&previous){
+  $('flow-chart').querySelector(`[data-flow-source="${CSS.escape(previous)}"]`)?.focus();
+ }
+}
+$('flow-chart').addEventListener('click',e=>{
+ const button=e.target.closest('[data-flow-source]');
+ if(button)toggleFlowEditor(button.dataset.flowSource);
+});
+$('flow-chart').addEventListener('keydown',e=>{
+ const button=e.target.closest('[data-flow-source]');
+ if(button&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggleFlowEditor(button.dataset.flowSource,true)}
+});
+$('flow-editor').querySelector('.flow-editor-close').addEventListener('click',e=>toggleFlowEditor(flowEditorId,e.detail===0));
+$('flow-editor').addEventListener('keydown',e=>{
+ if(e.key==='Escape'){e.preventDefault();toggleFlowEditor(flowEditorId,true)}
+});
 const flowColors=['var(--finalist-a)','var(--finalist-b)','#8295b4'];
 let flowView=null, flowWidth=0;
 function flowName(name){
@@ -55,6 +97,7 @@ function drawVoteFlow(){
  const chart=$('flow-chart');
  if(!flowView||!chart)return;
  const {rows,names,totals}=flowView;
+ const focusedSource=chart.contains(document.activeElement)?document.activeElement?.dataset?.flowSource:null;
  const w=Math.max(200,Math.round(chart.clientWidth||300));
  flowWidth=w;
  const scale=w<490?2.08:2.55;
@@ -72,7 +115,7 @@ function drawVoteFlow(){
  const left=short?Math.min(70,Math.round(w*.265)):Math.min(153,Math.round(w*.22)), right=w-(short?Math.min(68,Math.round(w*.263)):Math.min(155,Math.round(w*.21)));
 
  const bw=7, sourceGap=4, targetGap=12, pad=5;
- const sourceHeight=rows.reduce((s,r)=>s+Math.max(14,r.p*scale),0)+Math.max(0,rows.length-1)*sourceGap;
+ const sourceHeight=rows.reduce((s,r)=>s+Math.max(r.eliminated?20:14,r.p*scale),0)+Math.max(0,rows.length-1)*sourceGap;
  const targetHeight=totals.reduce((s,v)=>s+Math.max(14,v*scale),0)+targetGap*2;
  const h=Math.ceil(Math.max(sourceHeight,targetHeight)+2*pad);
  chart.setAttribute('viewBox',`0 0 ${w} ${h}`);
@@ -86,17 +129,22 @@ function drawVoteFlow(){
  const paths=[],sources=[],targetNodes=[];
  const m1=left+bw+(right-left-bw)*.44,m2=right-(right-left-bw)*.44;
  for(const r of rows){
-   const height=r.p*scale,slot=Math.max(14,height),y=sy+(slot-height)/2;
+   const height=r.p*scale,slot=Math.max(r.eliminated?20:14,height),y=sy+(slot-height)/2;
    let from=y;
    for(let j=0;j<3;j++){
      const v=r.values[j];
      if(v<=0)continue;
      const target=targets[j],end=target.next,k=v*scale, x=left+bw;
-     paths.push(`<path class="flow-ribbon" fill="${flowColors[j]}" d="M${x},${from} C${m1},${from} ${m2},${end} ${right},${end} L${right},${end+k} C${m2},${end+k} ${m1},${from+k} ${x},${from+k} Z"><title>${esc(r.name)} → ${esc(names[j])} : ${fmt(v)} voix sur 100 au premier tour</title></path>`);
+     paths.push(`<path class="flow-ribbon${flowEditorId?(r.id===flowEditorId?' is-selected':' is-other'):''}" fill="${flowColors[j]}" d="M${x},${from} C${m1},${from} ${m2},${end} ${right},${end} L${right},${end+k} C${m2},${end+k} ${m1},${from+k} ${x},${from+k} Z"><title>${esc(r.name)} → ${esc(names[j])} : ${fmt(v)} voix sur 100 au premier tour</title></path>`);
      from+=k;target.next+=k;
    }
    const label=fit(short?flowName(r.name):r.name,left-6);
-   sources.push(`<rect class="flow-source-node" x="${left}" y="${y}" width="${bw}" height="${height}" rx="1"/><text x="${left-5}" y="${sy+slot/2}" text-anchor="end" dominant-baseline="central"><title>${esc(r.name)}</title>${esc(label)}</text>`);
+   const interactive=r.eliminated;
+   const node=`<rect class="flow-source-node" x="${left}" y="${y}" width="${bw}" height="${height}" rx="1"/>`;
+   const labelText=`<text x="${left-5}" y="${sy+slot/2}" text-anchor="end" dominant-baseline="central"><title>${esc(r.name)}</title>${esc(label)}</text>`;
+   if(interactive){
+    sources.push(`<g class="flow-source-button" tabindex="0" role="button" aria-label="Régler les reports de ${esc(r.name)}" aria-controls="flow-editor" aria-expanded="${r.id===flowEditorId}" data-flow-source="${esc(r.id)}"><rect class="flow-source-hit" x="1" y="${sy-1.5}" width="${left-2}" height="${slot+3}" rx="5"/>${labelText}</g>${node}`);
+   }else sources.push(node+labelText);
    sy+=slot+sourceGap;
  }
  targets.forEach((t,j)=>{
@@ -106,6 +154,7 @@ function drawVoteFlow(){
    targetNodes.push(`<rect x="${right}" y="${t.y}" width="${bw}" height="${t.height}" rx="1" fill="${flowColors[j]}"/><text x="${tx}" y="${mid}" dominant-baseline="central"><title>${esc(names[j])}</title>${content}</text>`);
  });
  chart.innerHTML=`<title id="flow-title">Graphique des reports de voix</title><desc id="flow-description">Les bandes relient chaque électorat du premier tour à sa destination au second tour. Les chiffres détaillés sont disponibles sous le graphique.</desc>${paths.join('')}${sources.join('')}${targetNodes.join('')}`;
+ if(focusedSource)chart.querySelector(`[data-flow-source="${CSS.escape(focusedSource)}"]`)?.focus({preventScroll:true});
 }
 function renderStickyFinalist(side,c){
  const name=$('sticky-name-'+side),slot=$('sticky-portrait-'+side);
@@ -150,7 +199,7 @@ function updateVoteFlow(vals,a,b){
  const rows=vals.filter(c=>c.p>0).map(c=>{
    const t=state.transfers[c.id]||[0,0];
    const rates=c.id===a.id?[100,0,0]:c.id===b.id?[0,100,0]:[t[0],t[1],Math.max(0,100-t[0]-t[1])];
-   return {name:c.name,p:c.p,eliminated:c.id!==a.id&&c.id!==b.id,values:rates.map(v=>c.p*v/100)};
+   return {id:c.id,name:c.name,p:c.p,eliminated:c.id!==a.id&&c.id!==b.id,values:rates.map(v=>c.p*v/100)};
  });
  const totals=[0,0,0].map((_,i)=>rows.reduce((n,r)=>n+r.values[i],0));
  flowView={rows,names,totals};
@@ -166,9 +215,29 @@ function add(name){if(!name||state.candidates.some(c=>c.name.toLowerCase()===nam
 $('candidates').addEventListener('input',e=>{let id=e.target.dataset.id;if(!id)return;let c=state.candidates.find(c=>c.id===id);if(!c)return;c.v=Math.min(100,Math.max(0,Number(e.target.value)||0));let peer=$('candidates').querySelector(`[data-id="${id}"][data-kind="${e.target.dataset.kind==='range'?'number':'range'}"]`);if(peer)peer.value=c.v;updateWithoutCandidates()});
 function updateWithoutCandidates(){ensure();const vals=shares();renderRoundLeaders(vals);$('finalistNameA').textContent=vals[0]?.name||'—';$('finalistNameB').textContent=vals[1]?.name||'—';$('finalistPctA').textContent=fmt(vals[0]?.p||0)+' % au premier tour';$('finalistPctB').textContent=fmt(vals[1]?.p||0)+' % au premier tour';$('total').textContent=fmt(sum())+' %';$('status').textContent=Math.abs(sum()-100)<.11?'≈ 100 %':'Recalibré';$('bars').innerHTML=vals.map(c=>`<div class="barline"><div class="barhead"><span>${esc(c.name)}</span><b>${fmt(c.p)} %</b></div><div class="track"><div class="fill" style="width:${c.p}%"></div></div></div>`).join('');renderTransfers(vals);renderResult(vals)}
 $('candidates').addEventListener('click',e=>{let id=e.target.dataset.remove;if(!id||state.candidates.length<=2)return;state.candidates=state.candidates.filter(c=>c.id!==id);delete state.transfers[id];let vals=shares();if(!state.candidates.some(c=>c.id===state.a)||!state.candidates.some(c=>c.id===state.b)) {state.a=vals[0].id;state.b=vals[1].id}render()});
-$('transfers').addEventListener('input',e=>{let id=e.target.dataset.transfer;if(!id)return;let side=+e.target.dataset.side,t=state.transfers[id];t[side]=+e.target.value;if(t[0]+t[1]>100)t[1-side]=100-t[side];const el=$('transfers');const peer=el.querySelector(`input[data-transfer="${CSS.escape(id)}"][data-side="${1-side}"]`);if(peer)peer.value=t[1-side];for(let k=0;k<2;k++){const rate=el.querySelector(`[data-rate="${CSS.escape(id+':'+k)}"]`);if(rate)rate.textContent=t[k]+' %'}const remaining=el.querySelector(`[data-remainder="${CSS.escape(id)}"]`);if(remaining)remaining.textContent=(100-t[0]-t[1])+' %';renderResult(shares())});
+function updateTransfer(e){
+ const input=e.target,id=input.dataset.transfer,side=Number(input.dataset.side);
+ if(!id||(side!==0&&side!==1)||!Object.hasOwn(state.transfers,id)||id===state.a||id===state.b)return;
+ const t=state.transfers[id];
+ t[side]=Number(input.value);
+ if(t[0]+t[1]>100)t[1-side]=100-t[side];
+ const key=CSS.escape(id);
+ for(const el of [$('transfers'),$('flow-editor-fields')]){
+  for(let k=0;k<2;k++){
+   const slider=el.querySelector(`input[data-transfer="${key}"][data-side="${k}"]`);
+   if(slider&&slider!==input)slider.value=t[k];
+   const rate=el.querySelector(`[data-rate="${CSS.escape(id+':'+k)}"]`);
+   if(rate)rate.textContent=t[k]+' %';
+  }
+  const remaining=el.querySelector(`[data-remainder="${key}"]`);
+  if(remaining)remaining.textContent=(100-t[0]-t[1])+' %';
+ }
+ renderResult(shares());
+}
+$('transfers').addEventListener('input',updateTransfer);
+$('flow-editor').addEventListener('input',updateTransfer);
 let configSelector;
-if(pollData.configurations.length>1){configSelector=document.createElement('select');configSelector.id='pollConfiguration';configSelector.setAttribute('aria-label','Configuration de candidatures des sondages');configSelector.className='poll-config-selector';pollData.configurations.forEach(config=>{const option=document.createElement('option');option.value=config.id;option.textContent=`${config.label} · ${config.sourceDate}`;configSelector.appendChild(option)});configSelector.value=activeConfig.id;document.querySelector('.top').appendChild(configSelector);configSelector.addEventListener('change',()=>{activeConfig=pollData.configurations.find(c=>c.id===configSelector.value);defaults=defaultsFor(activeConfig);state=structuredClone(defaults);updateConfigurationMetadata(activeConfig);render()})}
+if(pollData.configurations.length>1){configSelector=document.createElement('select');configSelector.id='pollConfiguration';configSelector.setAttribute('aria-label','Configuration de candidatures des sondages');configSelector.className='poll-config-selector';pollData.configurations.forEach(config=>{const option=document.createElement('option');option.value=config.id;option.textContent=`${config.label} · ${config.sourceDate}`;configSelector.appendChild(option)});configSelector.value=activeConfig.id;document.querySelector('.top').appendChild(configSelector);configSelector.addEventListener('change',()=>{activeConfig=pollData.configurations.find(c=>c.id===configSelector.value);defaults=defaultsFor(activeConfig);state=structuredClone(defaults);flowEditorId=null;updateConfigurationMetadata(activeConfig);render()})}
 document.querySelector('.jump-reports').addEventListener('click',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
   e.preventDefault();
@@ -195,7 +264,7 @@ function renderPresets(){const el=$('preset'),prior=el.value;
   for(const name of names)el.add(new Option(name,name));
   if(names.includes(prior))el.value=prior;
 }$('addPreset').onclick=()=>add($('preset').value);$('addCustom').onclick=()=>{add($('custom').value.trim());$('custom').value=''};
-$('custom').addEventListener('keydown',e=>{if(e.key==='Enter')$('addCustom').click()});$('reset').onclick=()=>{state=structuredClone(defaults);counter=10;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}render()};
+$('custom').addEventListener('keydown',e=>{if(e.key==='Enter')$('addCustom').click()});$('reset').onclick=()=>{state=structuredClone(defaults);flowEditorId=null;counter=10;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}render()};
 // v1 wire format: config ID then ordered candidates with scores and both transfer rates.
 const shareStatuses=['envisaged','official','declared','withdrawn','ineligible'];
 const shareId=/^[A-Za-z0-9][A-Za-z0-9_-]{0,29}$/;

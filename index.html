@@ -103,6 +103,23 @@
 @media(max-width:680px){
  #result-section{padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
 }
+#preset{min-width:0;max-width:100%}
+.flow-edit-hint{margin:5px 0 2px;color:#bfd0ee;font-size:12px}
+#flow-chart .flow-source-button{cursor:pointer;outline:none}
+#flow-chart .flow-source-hit{fill:#1b2c47;stroke:#375276;stroke-width:1}
+#flow-chart .flow-source-button:hover .flow-source-hit,#flow-chart .flow-source-button[aria-expanded=true] .flow-source-hit{fill:#2c4369;stroke:#7195db}
+#flow-chart .flow-source-button:focus-visible .flow-source-hit{stroke:#dbe7ff;stroke-width:2}
+#flow-chart .flow-ribbon.is-other{opacity:.22}
+#flow-chart .flow-ribbon.is-selected{opacity:.88}
+.flow-editor{margin:8px 0 12px;padding:8px 12px 10px;background:#1a2e4b;border:1px solid #5a7bb6;border-radius:12px;scroll-margin-block:12px}
+.flow-editor-header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.flow-editor-header h4{margin:0;font-size:15px}
+.flow-editor-close{min-width:40px;min-height:40px;padding:2px 6px;font-size:19px}
+#flow-editor .transfer-grid{gap:4px 12px}
+#flow-editor .transfer-grid>div{padding:0}
+#flow-editor .transfer-grid label{min-height:0}
+#flow-editor .transfer-grid input{margin:0;height:44px;min-height:44px}
+#flow-editor .transfer-remainder{margin:4px 0 0;font-size:12px}
 </style></head><body><main><div class="eyebrow">LABORATOIRE CITOYEN · SCÉNARIOS INTERACTIFS</div><h1>Présidentielle 2027</h1><p class="lead">Modifie les intentions de vote au <b>premier tour</b>, ajoute des candidatures, puis teste les <b>reports au second tour</b>. Les résultats sont des simulations arithmétiques, jamais des prévisions.</p><div class="controls"><a class="jump-reports" href="#reports-section">Régler les reports ↓</a><button class="primary" id="share">🔗 Copier le lien de ce scénario</button><button id="reset">↺ Revenir aux données initiales</button></div><div class="sticky-result" id="sticky-result" role="region" aria-label="Résultat simulé du second tour" aria-hidden="true" inert>
  <div class="sticky-result-inner">
   <div class="sticky-finalist a"><span class="sticky-portrait" id="sticky-portrait-a" aria-hidden="true"></span><div><strong id="sticky-name-a">—</strong><b id="sticky-score-a">—</b></div></div>
@@ -113,7 +130,12 @@
 </div><section class="panel" id="result-section"><h2>Résultat simulé du second tour</h2><div class="split"><div class="report"><span class="portrait-slot" id="portraitA" hidden></span><h3 id="nameA">Finaliste A</h3><div id="scoreA" class="score">—</div><span class="muted result-votes" id="votesA"></span></div><div class="report"><span class="portrait-slot" id="portraitB" hidden></span><h3 id="nameB">Finaliste B</h3><div id="scoreB" class="score">—</div><span class="muted result-votes" id="votesB"></span></div></div><div class="dual"><div id="dualA"></div><div id="dualB"></div></div><figure class="vote-flow" aria-labelledby="flow-heading">
   <figcaption><h3 id="flow-heading" tabindex="-1">D’où viennent les voix du second tour ?</h3><p class="muted">L’épaisseur de chaque bande représente le nombre de voix sur 100 au premier tour.</p></figcaption>
   <div class="flow-columns" aria-hidden="true"><span>1ᵉʳ tour</span><span>2ᵉ tour</span></div>
-  <svg id="flow-chart" role="img" aria-labelledby="flow-title flow-description"></svg>
+  <p class="flow-edit-hint" id="flow-edit-hint">Appuie sur un nom à gauche pour régler ses reports. Les deux finalistes conservent leurs voix.</p>
+  <svg id="flow-chart" role="group" aria-labelledby="flow-title" aria-describedby="flow-description flow-edit-hint"></svg>
+  <section class="flow-editor" id="flow-editor" aria-labelledby="flow-editor-heading" hidden>
+    <div class="flow-editor-header"><h4 id="flow-editor-heading"></h4><button type="button" class="flow-editor-close" aria-label="Fermer les réglages sur le graphique">×</button></div>
+    <div class="flow-editor-fields" id="flow-editor-fields"></div>
+  </section>
   <ul id="flow-legend" class="flow-legend" aria-label="Totaux des destinations"></ul>
   <details class="flow-details"><summary>Voir le détail des flux</summary><div class="flow-table-wrap"><table id="flow-table"></table></div></details>
 </figure>
