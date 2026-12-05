@@ -122,11 +122,11 @@
 #flow-editor .transfer-remainder{margin:4px 0 0;font-size:12px}
 
 /* Compact the three page actions without shrinking mobile hit targets. */
-.top-actions{gap:6px}
+.top-actions{gap:5px}
 .top-actions>:is(a,button){display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:36px;padding:5px 9px;border-radius:8px;font-size:13px;font-weight:650;line-height:1.2;text-align:center}
 .top-actions>button:focus-visible{outline:2px solid #a7c5ff;outline-offset:3px}
 @media(max-width:680px){
-  .top-actions>:is(a,button){flex:0 0 auto;min-height:44px}
+  .top-actions>:is(a,button){flex:0 0 auto;min-height:44px;padding-inline:6px}
   .top-actions>#share{min-width:94px}
 }
 </style></head><body><main><div class="eyebrow">LABORATOIRE CITOYEN · SCÉNARIOS INTERACTIFS</div><h1>Présidentielle 2027</h1><p class="lead">Modifie les intentions de vote au <b>premier tour</b>, ajoute des candidatures, puis teste les <b>reports au second tour</b>. Les résultats sont des simulations arithmétiques, jamais des prévisions.</p><div class="controls top-actions"><a class="jump-reports" href="#reports-section" aria-label="Reports de voix : ouvrir les réglages">Reports <span aria-hidden="true">↓</span></a><button type="button" class="primary" id="share">Copier le lien</button><button type="button" id="reset" title="Revenir aux données initiales">Réinitialiser</button></div><div class="sticky-result" id="sticky-result" role="region" aria-label="Résultat simulé du second tour" aria-hidden="true" inert>
