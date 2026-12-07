@@ -14,7 +14,7 @@ if (!/^https?:\/\//.test(siteUrl)) {
 await rm(outputDirectory, { recursive: true, force: true });
 await mkdir(outputDirectory, { recursive: true });
 
-for (const file of ["app.js", "favicon.svg", "site.webmanifest"]) {
+for (const file of ["app.js", "favicon.svg", "site.webmanifest", "partage-v4.5.3.png"]) {
   await copyFile(resolve(projectRoot, file), resolve(outputDirectory, file));
 }
 
