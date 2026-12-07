@@ -1,5 +1,9 @@
 # Historique des versions
 
+## v4.5.3 — 2026-12-07
+
+- Les liens partagés demandent une grande carte illustrée, avec une image Open Graph et X de 1 200 × 600 pixels. Aucun changement dans le simulateur.
+
 ## v4.5.2 — 2026-12-05
 
 - Le bloc replié du premier tour précède directement les résultats du second tour.
