@@ -1,13 +1,17 @@
 {
   "name": "simulateur-presidentielle-2027",
-  "version": "4.5.3",
+  "version": "4.6.0",
   "private": true,
   "description": "Simulateur citoyen de scenarios pour l'election presidentielle de 2027.",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "dev": "npm run build && node scripts/serve.mjs"
+    "dev": "npm run build && node scripts/serve.mjs",
+    "test": "node --test scripts/test-short-scenarios.mjs"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22.12"
+  },
+  "dependencies": {
+    "@netlify/blobs": "11.1.13"
   }
 }

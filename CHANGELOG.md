@@ -1,5 +1,10 @@
 # Historique des versions
 
+## v4.6.0 — 2026-12-10
+
+- « Copier le lien » crée une adresse courte pour les réglages de chaque visiteur. Les mêmes réglages réutilisent le même code.
+- Les scénarios partagés restent accessibles après un redéploiement. Si le stockage est indisponible, le lien compact reste utilisable.
+
 ## v4.5.3 — 2026-12-07
 
 - Les liens partagés demandent une grande carte illustrée, avec une image Open Graph et X de 1 200 × 600 pixels. Aucun changement dans le simulateur.
