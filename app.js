@@ -1,10 +1,10 @@
 const portraitFiles=Object.freeze({"x19": ["Natacha Polony", "x19.webp"], "x13": ["François Ruffin", "x13.webp"], "x20": ["Karim Bouamrane", "x20.webp"], "x17": ["Juan Branco", "x17.webp"], "c2": ["Jean-Luc Mélenchon", "c2.webp"], "x18": ["Ségolène Royal", "x18.webp"], "x16": ["Dominique de Villepin", "x16.webp"], "c0": ["Marine Le Pen", "c0.webp"], "x14": ["François Hollande", "x14.webp"], "x15": ["Olivier Faure", "x15.webp"], "c5": ["Éric Zemmour", "c5.webp"], "c3": ["Raphaël Glucksmann", "c3.webp"], "c4": ["Bruno Retailleau", "c4.webp"], "c1": ["Édouard Philippe", "c1.webp"], "c6": ["Marine Tondelier", "c6.webp"], "c9": ["Nathalie Arthaud", "c9.webp"], "c8": ["Nicolas Dupont-Aignan", "c8.webp"], "c7": ["Fabien Roussel", "c7.webp"], "x12": ["David Lisnard", "x12.webp"], "x11": ["Gabriel Attal", "x11.webp"], "x22": ["Bruno Le Maire", "x22.webp"], "x23": ["Jean Lassalle", "x23.webp"], "x21": ["Xavier Bertrand", "x21.webp"], "x10": ["Jordan Bardella", "x10.webp"], "x24": ["Teddy Riner", "x24.webp"], "x25": ["François Asselineau", "x25.webp"]});
-function portrait(c){const entry=c&&Object.hasOwn(portraitFiles,c.id)&&portraitFiles[c.id];if(!entry||entry[0]!==c.name)return '';return `<img class="candidate-portrait" src="./portraits/${entry[1]}" alt="" width="44" height="44" decoding="async" loading="lazy">`}
+function portrait(c){const entry=c&&Object.hasOwn(portraitFiles,c.id)&&portraitFiles[c.id];if(!entry||entry[0]!==c.name)return '';return `<img class="candidate-portrait" src="/portraits/${entry[1]}" alt="" width="44" height="44" decoding="async" loading="lazy">`}
 function setPortrait(id,c){const slot=document.getElementById(id);const content=portrait(c);if(slot.dataset.portrait!==content){slot.innerHTML=content;slot.dataset.portrait=content}slot.hidden=!content}
 
 (async function boot(){
 'use strict';
-const [candidateData,pollData,scenarioData]=await Promise.all(['./data/candidates.json','./data/polls.json','./data/scenarios.json'].map(url=>fetch(url).then(r=>{if(!r.ok)throw Error('Chargement des données impossible : '+url);return r.json()})));
+const [candidateData,pollData,scenarioData]=await Promise.all(['/data/candidates.json','/data/polls.json','/data/scenarios.json'].map(url=>fetch(url).then(r=>{if(!r.ok)throw Error('Chargement des données impossible : '+url);return r.json()})));
 const candidateById=Object.fromEntries(candidateData.candidates.map(c=>[c.id,c]));
 let activeConfig=pollData.configurations.find(c=>c.id===pollData.defaultConfiguration);
 if(!activeConfig)throw Error('Configuration de candidatures par défaut absente.');
@@ -273,7 +273,7 @@ function renderPresets(){const el=$('preset'),prior=el.value;
   for(const name of names)el.add(new Option(name,name));
   if(names.includes(prior))el.value=prior;
 }$('addPreset').onclick=()=>add($('preset').value);$('addCustom').onclick=()=>{add($('custom').value.trim());$('custom').value=''};
-$('custom').addEventListener('keydown',e=>{if(e.key==='Enter')$('addCustom').click()});$('reset').onclick=()=>{state=structuredClone(defaults);flowEditorId=null;counter=10;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}render()};
+$('custom').addEventListener('keydown',e=>{if(e.key==='Enter')$('addCustom').click()});$('reset').onclick=()=>{state=structuredClone(defaults);flowEditorId=null;counter=10;try{history.replaceState(null,'',location.pathname.startsWith('/s/')?'/':location.pathname+location.search)}catch(e){}render()};
 // v1 wire format: config ID then ordered candidates with scores and both transfer rates.
 const shareStatuses=['envisaged','official','declared','withdrawn','ineligible'];
 const shareId=/^[A-Za-z0-9][A-Za-z0-9_-]{0,29}$/;
@@ -322,8 +322,7 @@ function decodeShare(hash){
  if(i!==bytes.length)throw Error('Lien invalide');
  return {configurationId,candidates,transfers};
 }
-function loadSharedScenario(hash){
- const shared=decodeShare(hash);
+function loadSharedScenario(shared){
  if(!shared)return;
  if(!Array.isArray(shared.candidates)||shared.candidates.length<2||shared.candidates.length>50)throw Error('Nombre de candidats invalide');
  const ids=new Set(),transfers=Object.create(null);
@@ -343,13 +342,78 @@ function loadSharedScenario(hash){
  state={configurationId:config?.id||activeConfig.id,candidates,transfers};
  counter=100;
 }
-$('share').onclick=async()=>{
- const base=location.href.split('#')[0];
- let url;
- try{url=base+encodeShare(state)}catch(e){url=base+'#s='+encodeURIComponent(JSON.stringify(state))}
- try{await navigator.clipboard.writeText(url);$('share').textContent='✓ Lien copié';setTimeout(()=>{$('share').textContent='Copier le lien'},1800)}catch(e){prompt('Copie ce lien :',url)}
+const shareButton=$('share'), shareNotice=$('share-notice');
+const codePattern=/^[A-Za-z0-9_-]{9}$/;
+function showShareNotice(message){
+ shareNotice.textContent=message;
+ shareNotice.hidden=!message;
+}
+function scenarioToShare(){
+ return {
+  version:1,configurationId:state.configurationId,
+  candidates:state.candidates.map(({id,name,status,v})=>({id,name,status,v})),
+  transfers:Object.fromEntries(state.candidates.map(({id})=>[id,state.transfers[id]||defaultTransfer(id)]))
+ };
+}
+async function requestScenario(url,options={}){
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),3500);
+ try{
+  const response=await fetch(url,{...options,signal:abort.signal,redirect:'error'});
+  if(!response.ok){const error=new Error('Lien indisponible');error.status=response.status;throw error}
+  return await response.json();
+ }finally{clearTimeout(timer)}
+}
+function compactLink(snapshot){
+ const base=new URL('/',location.origin).href;
+ try{
+  const hash=encodeShare(snapshot);
+  if(hash.length>16388)throw Error('Lien trop long');
+  return base+hash;
+ }catch(e){return base+'#s='+encodeURIComponent(JSON.stringify(snapshot))}
+}
+let copiedTimer;
+shareButton.onclick=async()=>{
+ clearTimeout(copiedTimer);
+ shareButton.disabled=true;
+ showShareNotice('');
+ const snapshot=scenarioToShare();
+ const fallback=compactLink(snapshot);
+ shareButton.textContent='Création…';
+ const link=requestScenario('/api/scenarios',{
+  method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(snapshot)
+ }).then(({code})=>typeof code==='string'&&codePattern.test(code)
+  ?{url:new URL('/s/'+code,location.origin).href,short:true}:{url:fallback,short:false},
+ ()=>({url:fallback,short:false}));
+ let clipboard;
+ try{
+  // Register clipboard access within the click on Safari, before the network response.
+  if(typeof ClipboardItem==='function'&&navigator.clipboard?.write){
+   try{clipboard=navigator.clipboard.write([new ClipboardItem({'text/plain':link.then(({url})=>new Blob([url],{type:'text/plain'}))})])
+    .then(()=>true,()=>false)}catch(e){}
+  }
+  const {url,short}=await link;
+  let copied=await clipboard;
+  if(!copied){
+   try{await navigator.clipboard.writeText(url);copied=true}catch(e){prompt('Copie ce lien :',url)}
+  }
+  shareButton.textContent=copied?'✓ Lien copié':'Copier le lien';
+  if(!short)showShareNotice('Lien court indisponible. Le lien de secours ouvre le même scénario.');
+  copiedTimer=setTimeout(()=>{shareButton.textContent='Copier le lien'},1800);
+ }finally{shareButton.disabled=false}
 };
-try{loadSharedScenario(location.hash)}catch(e){console.warn('Lien invalide, valeurs initiales utilisées')}
+const shortPath=location.pathname.match(/^\/s\/([A-Za-z0-9_-]{9})\/?$/);
+if(shortPath){
+ try{
+  const saved=await requestScenario('/api/scenarios/'+shortPath[1]);
+  if(saved?.version!==1)throw Error('Version de lien inconnue');
+  loadSharedScenario(saved);
+ }catch(e){
+  showShareNotice(e.status===404?'Ce lien court n’existe pas. Le scénario par défaut est affiché.'
+   :'Impossible de charger le lien court. Réessaie en actualisant la page.');
+ }
+}else if(location.hash){
+ try{loadSharedScenario(decodeShare(location.hash))}catch(e){console.warn('Lien invalide, valeurs initiales utilisées')}
+}
 render();
 })().catch(error=>{console.error(error);const message=document.createElement('p');message.className='notice warning';message.textContent='Impossible de charger les fichiers de données. Ouvre le simulateur avec un serveur web local ou sur Netlify.';document.querySelector('main')?.prepend(message)});
 
