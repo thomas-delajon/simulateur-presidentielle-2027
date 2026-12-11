@@ -396,9 +396,9 @@ shareButton.onclick=async()=>{
   if(!copied){
    try{await navigator.clipboard.writeText(url);copied=true}catch(e){prompt('Copie ce lien :',url)}
   }
-  shareButton.textContent=copied?'✓ Lien copié':'Copier le lien';
+  shareButton.textContent=copied?'✓ Lien copié':'Partager ma config';
   if(!short)showShareNotice('Lien court indisponible. Le lien de secours ouvre le même scénario.');
-  copiedTimer=setTimeout(()=>{shareButton.textContent='Copier le lien'},1800);
+  copiedTimer=setTimeout(()=>{shareButton.textContent='Partager ma config'},1800);
  }finally{shareButton.disabled=false}
 };
 const shortPath=location.pathname.match(/^\/s\/([A-Za-z0-9_-]{9})\/?$/);

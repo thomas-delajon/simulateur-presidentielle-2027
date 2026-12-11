@@ -1,5 +1,10 @@
 # Historique des versions
 
+## v4.6.1 — 2026-12-11
+
+- Le bouton de partage s’appelle désormais « Partager ma config » et copie toujours le lien.
+- La rubrique « Méthode et sources » distingue les calculs locaux de l’enregistrement des réglages lors du partage par lien court.
+
 ## v4.6.0 — 2026-12-10
 
 - « Copier le lien » crée une adresse courte pour les réglages de chaque visiteur. Les mêmes réglages réutilisent le même code.
